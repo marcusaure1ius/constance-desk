@@ -14,9 +14,10 @@ import { ArrowLeft } from "lucide-react";
 
 interface PinFormProps {
   mode: "login" | "setup";
+  returnTo?: string;
 }
 
-export function PinForm({ mode }: PinFormProps) {
+export function PinForm({ mode, returnTo = "/" }: PinFormProps) {
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [nickname, setNickname] = useState("");
@@ -53,7 +54,7 @@ export function PinForm({ mode }: PinFormProps) {
         setConfirmPin("");
         setStep("enter");
       } else {
-        router.push("/");
+        router.push(returnTo);
         router.refresh();
       }
     });

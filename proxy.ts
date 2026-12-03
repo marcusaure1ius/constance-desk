@@ -6,6 +6,7 @@ export async function proxy(request: NextRequest) {
 
   // Пропускаем статику, API авторизации и страницу логина
   if (
+    pathname.startsWith("/.well-known/oauth-") ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/_next") ||
@@ -22,7 +23,18 @@ export async function proxy(request: NextRequest) {
   // Проверяем сессию для защищённых страниц
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!(await isSessionValid(token))) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    if (pathname === "/oauth/authorize") {
+      login.searchParams.set("oauth", request.nextUrl.search);
+    }
+    return NextResponse.redirect(login);
+  }
+  if (pathname === "/oauth/authorize") {
+    const response = NextResponse.next();
+    response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+    response.headers.set("Referrer-Policy", "same-origin");
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   }
   return NextResponse.next();
 }

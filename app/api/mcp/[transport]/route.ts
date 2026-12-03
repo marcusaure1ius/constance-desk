@@ -3,6 +3,8 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { runTool, toMcpResult } from "@/lib/agent/tool-registry";
 import { toolsFor } from "@/lib/agent/tools";
 import { isValidAgentKey } from "@/lib/api-auth";
+import { boardScope, issuer, matchesIssuer } from "@/lib/oauth/config";
+import { verifyAccess } from "@/lib/oauth/grants";
 
 const handler = createMcpHandler(
   (server) => {
@@ -14,6 +16,12 @@ const handler = createMcpHandler(
           title: tool.title,
           description: tool.description,
           inputSchema: tool.inputSchema,
+          annotations: {
+            readOnlyHint: !tool.mutation,
+            destructiveHint: tool.impact === "irreversible",
+            openWorldHint: false,
+          },
+          _meta: { securitySchemes: [{ type: "oauth2", scopes: [boardScope] }] },
         },
         async (args) => toMcpResult(await runTool(tool, args))
       );
@@ -24,13 +32,20 @@ const handler = createMcpHandler(
 );
 
 const verifyToken = async (
-  _req: Request,
+  request: Request,
   bearerToken?: string
 ): Promise<AuthInfo | undefined> => {
-  if (!isValidAgentKey(bearerToken)) return undefined;
-  return { token: bearerToken!, scopes: ["board:write"], clientId: "agent" };
+  if (bearerToken && isValidAgentKey(bearerToken)) {
+    return { token: bearerToken, scopes: [boardScope], clientId: "agent" };
+  }
+  const origin = issuer();
+  if (!origin || !matchesIssuer(request, origin) || new URL(request.url).pathname !== "/api/mcp/mcp") return undefined;
+  return verifyAccess(bearerToken);
 };
 
-const authHandler = withMcpAuth(handler, verifyToken, { required: true });
+const authHandler = withMcpAuth(handler, verifyToken, {
+  required: true,
+  resourceUrl: issuer() ?? undefined,
+});
 
 export { authHandler as GET, authHandler as POST };

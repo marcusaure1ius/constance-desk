@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { issuer } from "@/lib/oauth/config";
 import { getColumns } from "@/lib/services/columns";
 import { getCategories } from "@/lib/services/categories";
 import { getEnvironments, getActiveEnvironment } from "@/lib/services/environments";
@@ -74,6 +76,11 @@ export default async function SettingsPage() {
         </Cell>
         <Cell className="xl:col-start-1 xl:row-start-3">
           <PinChangeForm />
+          {issuer() && (
+            <Link className="mt-3 text-sm underline" href="/oauth/authorize">
+              Управление доступом ChatGPT
+            </Link>
+          )}
         </Cell>
         <Cell className="xl:col-start-1 xl:row-start-4">
           <DangerZone />

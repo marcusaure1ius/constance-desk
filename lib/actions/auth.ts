@@ -10,7 +10,7 @@ import {
 } from "@/lib/services/auth";
 import { createEnvironment, getEnvironments } from "@/lib/services/environments";
 import { db } from "@/lib/db";
-import { tasks, environments, settings } from "@/lib/db/schema";
+import { tasks, environments, settings, oauthGrants } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 export async function loginAction(pin: string): Promise<{ error?: string }> {
@@ -69,6 +69,7 @@ export async function deleteAllDataAction(
   if (!valid) return { error: "Неверный PIN" };
 
   // Удаляем всё: tasks → environments (cascade удалит columns и categories) → settings
+  await db.delete(oauthGrants);
   await db.delete(tasks);
   await db.delete(environments);
   await db

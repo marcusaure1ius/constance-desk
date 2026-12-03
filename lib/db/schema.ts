@@ -17,6 +17,19 @@ import { sql } from "drizzle-orm";
 
 export const priorityEnum = pgEnum("priority", ["urgent", "high", "normal"]);
 
+// Одна строка на согласие владельца. Обмен кода и смена токенов атомарны.
+export const oauthGrants = pgTable("oauth_grants", {
+  codeHash: text("code_hash").primaryKey(),
+  issuer: text("issuer").notNull(),
+  challenge: text("challenge").notNull(),
+  scope: text("scope").notNull(),
+  expires: timestamp("expires", { withTimezone: true }).notNull(),
+  accessHash: text("access_hash").unique(),
+  accessExpires: timestamp("access_expires", { withTimezone: true }),
+  refreshHash: text("refresh_hash").unique(),
+  usedRefresh: text("used_refresh").array().notNull().default(sql`'{}'::text[]`),
+});
+
 export const settings = pgTable("settings", {
   id: integer("id").primaryKey().default(1),
   pinHash: text("pin_hash"),
